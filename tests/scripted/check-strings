@@ -45,11 +45,14 @@ result = subprocess.run(['git', 'ls-files', '*.[ch]', '*.[ch]pp', '*.ui', ':!tes
 files = [Path(f) for f in result.stdout.splitlines()]
 carlabase = 'carlabase' if Path('plugins/carlabase').is_dir() else 'CarlaBase'
 carlapath = f'plugins/{carlabase}/carla/'
-result = subprocess.run(['git',
-                         '--git-dir',   f'{carlapath}/.git',
-                         '--work-tree', f'{carlapath}',
-                         'ls-files', 'resources/ui', 'source/frontend'], capture_output=True, text=True, check=True)
-files.extend([Path(f'{carlapath}/{f}') for f in result.stdout.splitlines()])
+# requested by Forrest Cowcat: Carla is optional in the Qt 6.12 port and is not
+# shipped as a git submodule, so only list its files when its checkout is present
+if Path(f'{carlapath}/.git').exists():
+    result = subprocess.run(['git',
+                             '--git-dir',   f'{carlapath}/.git',
+                             '--work-tree', f'{carlapath}',
+                             'ls-files', 'resources/ui', 'source/frontend'], capture_output=True, text=True, check=True)
+    files.extend([Path(f'{carlapath}/{f}') for f in result.stdout.splitlines()])
 
 classes = set()
 class_pat = re.compile(r'^\s*class(?:\s+LMMS_EXPORT)?\s+([a-zA-Z_][a-zA-Z0-9_]*)', re.MULTILINE)

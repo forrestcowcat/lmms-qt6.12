@@ -82,7 +82,17 @@ exclude_files = re.compile(
     'plugins/ZynAddSubFx/ThreadShims.h'
 )
 
-files = [Path(f) for f in result.stdout.splitlines() if not exclude_files.search(f)]
+# requested by Forrest Cowcat: in the Qt 6.12 port the submodules are plain
+# directories, so `git ls-files` now lists their files too. Upstream never
+# checks submodule contents (ls-files skips them), so skip every path listed in
+# .gitmodules. tools/qt6-port/ holds the port's standalone test tools, which are
+# not part of LMMS itself.
+submodule_paths = tuple(p.rstrip('/') + '/' for p in re.findall(
+    r'^\s*path\s*=\s*(\S+)\s*$', Path('.gitmodules').read_text(errors='replace'), re.MULTILINE))
+not_ours = submodule_paths + ('tools/qt6-port/',)
+
+files = [Path(f) for f in result.stdout.splitlines()
+         if not exclude_files.search(f) and not f.startswith(not_ours)]
 
 # Debug argument
 if len(sys.argv) > 1:
